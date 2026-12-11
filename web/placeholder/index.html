@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VOB · local stack</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5; }
+    code { font-size: 0.95em; }
+    .status { padding: 0.75rem 1rem; border-radius: 0.5rem; border: 1px solid currentColor; }
+    .ok { color: #1a7f37; }
+    .bad { color: #cf222e; }
+  </style>
+</head>
+<body>
+  <h1>Verbose-Octo-Blog</h1>
+  <p>The local stack is running. The React client arrives in phase 3; for now this page
+     checks the API through the same <code>/api</code> proxy the real client will use.</p>
+
+  <p id="status" class="status">Checking <code>/api/health</code>…</p>
+
+  <h2>Demo accounts</h2>
+  <p>Password for all: <code>demo1234</code></p>
+  <ul>
+    <li><code>demo@vob.local</code></li>
+    <li><code>ada@vob.local</code></li>
+    <li><code>sam@vob.local</code> (no posts)</li>
+  </ul>
+
+  <script>
+    const el = document.getElementById('status');
+    fetch('/api/health')
+      .then(async (res) => {
+        const body = await res.json();
+        el.textContent = `API ${res.status}: status=${body.status}, db=${body.db}`;
+        el.classList.add(res.ok ? 'ok' : 'bad');
+      })
+      .catch((err) => {
+        el.textContent = `API unreachable: ${err.message}`;
+        el.classList.add('bad');
+      });
+  </script>
+</body>
+</html>

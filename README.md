@@ -2,6 +2,29 @@
 
 A blogging app. Starting with a simple monolithic MERN structure and then iterating with improvements. The main purpose of this app is to make a straightforward design and then build upon it.
 
+## Local environment
+
+> The stack is being modernized to a Go API + Postgres + Vite/React/TypeScript client.
+> The original `backend/` and `frontend/` remain until the port is complete.
+
+Requires Docker (Compose v2) and `make`. No cloud services or local Go install needed.
+
+```sh
+make up      # build, migrate, seed, and start everything
+make dev     # same, with hot reload for the API
+make reset   # wipe the database and reseed
+make help    # list every target
+```
+
+| Service | URL |
+|---|---|
+| Web | http://localhost:8080 |
+| API | http://localhost:8081/api/health |
+| Postgres | `localhost:5432` (user/pass/db: `vob`) |
+
+Demo accounts (password `demo1234`): `demo@vob.local`, `ada@vob.local`, `sam@vob.local` (no posts).
+Ports and credentials can be overridden by copying `.env.example` to `.env`.
+
 ## VOB Roadmap
 > This is a living roadmap and not yet completed.
 
