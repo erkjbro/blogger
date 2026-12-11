@@ -52,7 +52,7 @@ INSERT INTO blogs (id, user_id, title, content, created_at, updated_at) VALUES
      now() - interval '1 day', now() - interval '1 day'),
     ('10000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000001',
      'What is next',
-     'Port the remaining endpoints, move the frontend to Vite and TypeScript, then add CI that runs make lint and make test on every push.',
+     'Add CI that runs make lint and make test on every push, then pick a deployment target and turn on HTTPS.',
      now() - interval '3 hours', now() - interval '3 hours')
 ON CONFLICT (id) DO NOTHING;
 
