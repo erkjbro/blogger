@@ -5,7 +5,7 @@
 COMPOSE       := docker compose
 COMPOSE_DEV   := $(COMPOSE) -f compose.yaml -f compose.dev.yaml
 GO_IMAGE      := golang:1.27-alpine
-NODE_IMAGE    := node:24-alpine
+NODE_IMAGE    := node:26-alpine
 SQLC_IMAGE    := sqlc/sqlc:1.31.1
 REDOCLY_IMAGE := redocly/cli:2.90.0
 # The browser image must match the playwright npm version, so read it from
