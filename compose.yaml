@@ -1,0 +1,89 @@
+name: vob
+
+# Host ports bind to loopback only (BIND_ADDR), so the stack, with its
+# well-known demo credentials and session secret, isn't reachable from other
+# machines. Set BIND_ADDR=0.0.0.0 in .env to share it on your network.
+
+x-db-url: &db-url
+  DATABASE_URL: postgres://${POSTGRES_USER:-vob}:${POSTGRES_PASSWORD:-vob}@db:5432/${POSTGRES_DB:-vob}?sslmode=disable
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vob}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vob}
+      POSTGRES_DB: ${POSTGRES_DB:-vob}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DB_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18+ images keep data under /var/lib/postgresql/<major>/
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot job: schema migrations + idempotent seed. Exits when done.
+  migrate:
+    build:
+      context: ./api
+      target: migrate
+    environment:
+      <<: *db-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./api
+      target: runtime
+    environment:
+      <<: *db-url
+      PORT: "8081"
+      # Dev-only default; set a real secret in .env for anything shared.
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-not-for-production-use}
+      SESSION_TTL: ${SESSION_TTL:-24h}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${API_PORT:-8081}:8081"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # `make test`: Go tests on the Compose network so they can reach Postgres.
+  # Each test creates and drops its own throwaway database.
+  test:
+    profiles: ["tools"]
+    build:
+      context: ./api
+      target: dev
+    command: ["go", "test", "-count=1", "./..."]
+    environment:
+      TEST_DATABASE_URL: postgres://${POSTGRES_USER:-vob}:${POSTGRES_PASSWORD:-vob}@db:5432/postgres?sslmode=disable
+    volumes:
+      - ./api:/app
+      - gomod:/go/pkg/mod
+      - gobuild:/root/.cache/go-build
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  gomod:
+  gobuild:

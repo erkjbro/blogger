@@ -1,0 +1,90 @@
+@use 'tokens' as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: $dark;
+  color: $light;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+a {
+  color: $primary;
+  font-weight: bold;
+  text-decoration: none;
+
+  &:hover {
+    color: $secondary;
+  }
+
+  @include focus-visible;
+}
+
+code {
+  font-family: ui-monospace, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: $text-on-light;
+  background: $light;
+  border: 1px solid #999;
+  border-radius: $radius-sm;
+  padding: 0.4rem 0.6rem;
+  width: 100%;
+
+  &:focus-visible {
+    outline: none;
+    border-color: $secondary;
+    box-shadow: $focus-ring;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: $error;
+  }
+}
+
+textarea {
+  resize: vertical;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

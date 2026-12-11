@@ -1,0 +1,43 @@
+# Weekly dependency updates for every part of the stack. Minor and patch
+# bumps are grouped into one PR per ecosystem to keep the noise down; CI
+# (including the browser smoke test) gates each one.
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directory: /api
+    schedule: { interval: weekly }
+    groups:
+      go-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+    ignore:
+      # openapi-typescript requires TypeScript 5.x (and typescript-eslint < 6.1).
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+
+  # The Makefile derives the Playwright browser image from this version.
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule: { interval: weekly }
+
+  - package-ecosystem: docker
+    directories: [/api, /web]
+    schedule: { interval: weekly }
+    groups:
+      docker-images:
+        patterns: ['*']
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

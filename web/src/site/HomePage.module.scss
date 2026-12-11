@@ -1,0 +1,14 @@
+.copy {
+  text-align: left;
+
+  p {
+    text-indent: 2rem;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}

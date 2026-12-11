@@ -1,0 +1,57 @@
+@use 'tokens' as *;
+
+.modal {
+  width: min(90vw, 36rem);
+  padding: 0;
+  color: $text-on-light;
+  background: $light;
+  @include light-surface;
+  border: none;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  transition:
+    transform 200ms,
+    opacity 200ms,
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+
+  &[open] {
+    transform: translateY(0);
+    opacity: 1;
+
+    @starting-style {
+      transform: translateY(-10rem);
+      opacity: 0;
+    }
+  }
+
+  &:not([open]) {
+    transform: translateY(-10rem);
+    opacity: 0;
+  }
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+  }
+}
+
+.header {
+  padding: 1rem 1.5rem;
+  background: $primary;
+  color: $dark;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.content {
+  padding: 1.5rem;
+}
+
+.actions {
+  padding: 0 1.5rem 1.5rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}

@@ -1,0 +1,33 @@
+# Development overrides: `make dev` (compose.yaml + this file).
+# The API rebuilds and restarts on every .go change via air; the web client
+# runs the Vite dev server with HMR on the same port nginx uses otherwise.
+services:
+  web:
+    build:
+      target: dev
+    environment:
+      API_PROXY_TARGET: http://api:8081
+    volumes:
+      - ./web:/app
+      # Keep the container's Linux node_modules separate from the host's.
+      - webmodules:/app/node_modules
+
+  api:
+    build:
+      target: dev
+    volumes:
+      - ./api:/app
+      - gomod:/go/pkg/mod
+      - gobuild:/root/.cache/go-build
+    environment:
+      PORT: "8081"
+    healthcheck:
+      # The dev image has busybox wget; the distroless runtime uses -healthcheck instead.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/api/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+      retries: 5
+
+volumes:
+  webmodules:

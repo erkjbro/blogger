@@ -1,0 +1,64 @@
+@use 'tokens' as *;
+
+.navbar {
+  min-height: $header-height;
+  padding: 0.5rem 1.5rem;
+  background-color: $primary;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+
+  a {
+    color: $dark;
+    font-weight: bold;
+    text-decoration: none;
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 2px;
+
+    // White on orange is under 2:1, so the text stays dark and an underline
+    // marks hover and the current page.
+    &:hover,
+    &.active {
+      text-decoration-line: underline;
+    }
+  }
+
+  a.active {
+    text-decoration-thickness: 3px;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+  }
+}
+
+.brand {
+  font-size: 1.5rem;
+}
+
+.logout {
+  background-color: $primary;
+  color: $dark;
+  border: 2px solid $dark;
+
+  &:hover:not(:disabled) {
+    background-color: $dark;
+    color: $light;
+    border-color: $light;
+  }
+}
+
+@media (max-width: 40rem) {
+  .navbar {
+    justify-content: center;
+    text-align: center;
+  }
+}

@@ -1,0 +1,55 @@
+// Design tokens carried over from the original VOB palette.
+
+$primary: #ffa500; // orange
+$secondary: #00e5e5; // aqua, slightly deepened for contrast on white
+$secondary-shadow: rgba(0, 255, 255, 0.26);
+$error: #e0241b;
+$dark: #3d3d3d;
+$darker: #2e2e2e;
+$light: #ffffff;
+$muted: #c9c9c9;
+$text-on-light: #222222;
+
+$radius: 10px;
+$radius-sm: 4px;
+$shadow: 0 2px 8px rgba(0, 0, 0, 0.26);
+
+$content-width: 50rem;
+$header-height: 4.5rem;
+
+$focus-ring: 0 0 0 3px rgba($secondary, 0.6);
+
+// For white surfaces: makes inverse buttons inside readable (see Button).
+@mixin light-surface {
+  --inverse-fg: #{$text-on-light};
+  --inverse-hover-fg: #{$text-on-light};
+  --inverse-hover-bg: #{$secondary};
+}
+
+@mixin focus-visible {
+  &:focus-visible {
+    outline: none;
+    box-shadow: $focus-ring;
+  }
+}
+
+@mixin page {
+  width: min(100% - 2rem, $content-width);
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+@mixin heading-underline($color) {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.2rem 3rem;
+  border: 2px solid transparent;
+  border-bottom-color: $color;
+  border-radius: $radius;
+  overflow-wrap: anywhere;
+}

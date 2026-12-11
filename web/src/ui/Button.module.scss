@@ -1,0 +1,70 @@
+@use 'tokens' as *;
+
+.button {
+  width: fit-content;
+  padding: 0.5rem 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font: inherit;
+  font-weight: bold;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    border-color 120ms;
+
+  @include focus-visible;
+
+  &:disabled {
+    background: #ccc;
+    color: #6f6f6f;
+    border-color: #ccc;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+.primary {
+  background-color: $primary;
+  color: $dark;
+  border-color: $primary;
+
+  &:hover:not(:disabled) {
+    background-color: $secondary;
+    border-color: $secondary;
+    color: $dark;
+  }
+}
+
+// Outline button. On the dark page background it's aqua, turning orange on
+// hover. Light surfaces (Card, Modal, ...) include `light-surface` from tokens,
+// which swaps in dark text since aqua and orange are unreadable on white.
+.inverse {
+  background-color: transparent;
+  color: var(--inverse-fg, #{$secondary});
+  border-color: var(--inverse-fg, #{$secondary});
+
+  &:hover:not(:disabled) {
+    background-color: var(--inverse-hover-bg, transparent);
+    color: var(--inverse-hover-fg, #{$primary});
+    border-color: var(--inverse-hover-fg, #{$primary});
+  }
+}
+
+.danger {
+  background-color: $light;
+  color: $error;
+  border-color: $error;
+  box-shadow: 0 2px 8px rgba($error, 0.6);
+
+  &:hover:not(:disabled) {
+    background-color: $error;
+    color: $light;
+    border-color: $light;
+  }
+}

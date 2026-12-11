@@ -1,0 +1,40 @@
+@use 'tokens' as *;
+
+.region {
+  position: fixed;
+  top: calc($header-height + 1rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(90vw, 28rem);
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  width: 100%;
+  padding: 1rem;
+  font: inherit;
+  text-align: center;
+  color: $text-on-light;
+  background: $light;
+  @include light-surface;
+  border: 2px solid $primary;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  cursor: pointer;
+  animation: drop-in 200ms ease-out;
+
+  @include focus-visible;
+}
+
+@keyframes drop-in {
+  from {
+    transform: translateY(-2rem);
+    opacity: 0;
+  }
+}
