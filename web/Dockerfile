@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
 
 # ---- deps: installed node_modules from the lockfile --------------------------
 FROM node:${NODE_VERSION}-alpine AS deps
