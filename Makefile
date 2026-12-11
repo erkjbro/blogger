@@ -5,6 +5,8 @@
 COMPOSE     := docker compose
 COMPOSE_DEV := $(COMPOSE) -f compose.yaml -f compose.dev.yaml
 GO_IMAGE    := golang:1.27-alpine
+SQLC_IMAGE  := sqlc/sqlc:1.31.1
+REDOCLY_IMAGE := redocly/cli:2.90.0
 
 # Pick up port overrides from .env (Compose reads it on its own).
 -include .env
@@ -21,7 +23,7 @@ else
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help up dev down reset migrate seed db-status logs ps psql test vet fmt clean
+.PHONY: help up dev down reset migrate seed db-status logs ps psql test test-unit vet fmt gen lint-spec clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -69,14 +71,23 @@ ps: ## List running services and their health
 
 # --- Code --------------------------------------------------------------------
 
-test: ## Run Go tests
-	$(GO) test ./...
+test: ## Run all Go tests, including database tests (starts Postgres if needed)
+	$(COMPOSE) run --rm --build test
+
+test-unit: ## Run Go tests that don't need a database
+	$(GO) test -count=1 ./...
 
 vet: ## Run go vet
 	$(GO) vet ./...
 
 fmt: ## Format Go code
 	$(GO) fmt ./...
+
+gen: ## Regenerate the sqlc query code from db/queries
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/api:/src" -w /src $(SQLC_IMAGE) generate
+
+lint-spec: ## Validate api/openapi.yaml
+	docker run --rm -v "$(CURDIR)/api:/spec" -w /spec $(REDOCLY_IMAGE) lint openapi.yaml
 
 clean: ## Remove containers, volumes and locally built images
 	$(COMPOSE) down -v --remove-orphans --rmi local

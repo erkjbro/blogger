@@ -15,8 +15,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/erkjbro/verbose-octo-blog/api/internal/auth"
 	"github.com/erkjbro/verbose-octo-blog/api/internal/config"
 	"github.com/erkjbro/verbose-octo-blog/api/internal/httpapi"
+	"github.com/erkjbro/verbose-octo-blog/api/internal/store"
 )
 
 func main() {
@@ -50,8 +52,13 @@ func run(log *slog.Logger) error {
 	defer pool.Close()
 
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewServer(pool, log).Handler(),
+		Addr: ":" + cfg.Port,
+		Handler: httpapi.NewServer(httpapi.Deps{
+			DB:    pool,
+			Store: store.New(pool),
+			Auth:  auth.NewManager(cfg.JWTSecret, cfg.SessionTTL, cfg.CookieSecure),
+			Log:   log,
+		}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

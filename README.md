@@ -25,6 +25,37 @@ make help    # list every target
 Demo accounts (password `demo1234`): `demo@vob.local`, `ada@vob.local`, `sam@vob.local` (no posts).
 Ports and credentials can be overridden by copying `.env.example` to `.env`.
 
+### API
+
+The contract is [api/openapi.yaml](api/openapi.yaml) (`make lint-spec`; a test fails if it drifts from the router).
+Sessions are an httpOnly `vob_session` cookie set by signup/login; `Authorization: Bearer <token>` also works.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/health` | | API + DB status |
+| POST | `/api/auth/signup` | | 201, sets session cookie |
+| POST | `/api/auth/login` | | sets session cookie |
+| POST | `/api/auth/logout` | | clears cookie |
+| GET | `/api/auth/me` | ✓ | current account + expiry |
+| GET | `/api/blogs?limit&offset` | | newest first, paginated |
+| POST | `/api/blogs` | ✓ | |
+| GET | `/api/blogs/{id}` | | |
+| PATCH | `/api/blogs/{id}` | owner | partial update |
+| DELETE | `/api/blogs/{id}` | owner | |
+| GET | `/api/users/{id}` | | public profile (no email) |
+| GET | `/api/users/{id}/blogs` | | empty list if none |
+| PATCH | `/api/users/{id}` | self | partial update |
+| DELETE | `/api/users/{id}` | self | cascades to their blogs |
+
+```sh
+# try it
+curl -c /tmp/vob.jar -H 'Content-Type: application/json' \
+  -d '{"email":"demo@vob.local","password":"demo1234"}' localhost:8080/api/auth/login
+curl -b /tmp/vob.jar localhost:8080/api/auth/me
+```
+
+`make test` runs the Go suite against throwaway Postgres databases; `make gen` regenerates the sqlc query code after editing `api/db/queries`.
+
 ## VOB Roadmap
 > This is a living roadmap and not yet completed.
 

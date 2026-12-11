@@ -1,0 +1,471 @@
+openapi: 3.1.0
+info:
+  title: Verbose-Octo-Blog API
+  version: 0.2.0
+  description: |
+    JSON API for VOB. Authentication uses an httpOnly session cookie
+    (`vob_session`) set by signup/login; an `Authorization: Bearer <token>`
+    header carrying the same token is also accepted.
+
+    Every error response has the shape `{"error": "...", "fields": {...}}`,
+    where `fields` is present only for validation errors.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: Local stack via nginx (same origin as the web client)
+  - url: http://localhost:8081
+    description: Local API container directly
+
+tags:
+  - name: health
+    description: Service status
+  - name: auth
+    description: Signup, login and the current session
+  - name: blogs
+    description: Reading and writing blog posts
+  - name: users
+    description: Public profiles and account management
+
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness and database connectivity
+      security: []
+      responses:
+        "200":
+          description: API and database are reachable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Database unreachable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /api/auth/signup:
+    post:
+      tags: [auth]
+      operationId: signup
+      summary: Create an account and start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignupRequest" }
+      responses:
+        "201":
+          description: Account created; session cookie set
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/SessionCookie" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Logged in; session cookie set
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/SessionCookie" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: Wrong email or password (indistinguishable by design)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: End the session (clears the cookie)
+      security: []
+      responses:
+        "204":
+          description: Cookie cleared
+
+  /api/auth/me:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: The signed-in account and when the session expires
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /api/blogs:
+    get:
+      tags: [blogs]
+      operationId: listBlogs
+      summary: All blogs, newest first
+      security: []
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: One page of blogs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogPage" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    post:
+      tags: [blogs]
+      operationId: createBlog
+      summary: Publish a blog as the signed-in user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateBlogRequest" }
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URL of the new blog
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Blog" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/blogs/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [blogs]
+      operationId: getBlog
+      summary: One blog by id
+      security: []
+      responses:
+        "200":
+          description: The blog
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Blog" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [blogs]
+      operationId: updateBlog
+      summary: Edit your own blog (partial update)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateBlogRequest" }
+      responses:
+        "200":
+          description: Updated blog
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Blog" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [blogs]
+      operationId: deleteBlog
+      summary: Delete your own blog
+      responses:
+        "204":
+          description: Deleted
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [users]
+      operationId: getUser
+      summary: Public profile
+      security: []
+      responses:
+        "200":
+          description: Public profile (no email)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [users]
+      operationId: updateAccount
+      summary: Edit your own account (partial update)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAccountRequest" }
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [users]
+      operationId: deleteAccount
+      summary: Delete your own account and all its blogs
+      responses:
+        "204":
+          description: Deleted; session cookie cleared
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/users/{id}/blogs:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [users, blogs]
+      operationId: listUserBlogs
+      summary: A user's blogs, newest first (empty list if none)
+      security: []
+      responses:
+        "200":
+          description: The user's blogs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlogList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+security:
+  - sessionCookie: []
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: vob_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  headers:
+    SessionCookie:
+      description: "`vob_session=<jwt>; Path=/api; HttpOnly; SameSite=Lax`"
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: Malformed request (bad JSON, unknown field, invalid id)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthenticated:
+      description: Missing, invalid or expired session
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Signed in, but the resource belongs to someone else
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: No such resource
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Email already registered
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    UnsupportedMediaType:
+      description: Body was not sent as application/json
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationFailed:
+      description: One or more fields are invalid; see `fields`
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        fields:
+          type: object
+          additionalProperties: { type: string }
+          description: Field name to problem, for validation errors
+
+    Health:
+      type: object
+      required: [status, db]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        db: { type: string, enum: [ok, unreachable] }
+
+    SignupRequest:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email, maxLength: 254 }
+        password:
+          type: string
+          minLength: 8
+          description: 8+ characters, at most 72 bytes; any characters allowed
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    Session:
+      type: object
+      required: [user, expiresAt]
+      properties:
+        user: { $ref: "#/components/schemas/Account" }
+        expiresAt: { type: string, format: date-time }
+
+    Account:
+      type: object
+      description: The signed-in user's own account, including private fields
+      required: [id, name, email, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+
+    User:
+      type: object
+      description: Public profile
+      required: [id, name, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    UpdateAccountRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email, maxLength: 254 }
+
+    Author:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+
+    Blog:
+      type: object
+      required: [id, title, content, author, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        content: { type: string }
+        author: { $ref: "#/components/schemas/Author" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    BlogPage:
+      type: object
+      required: [blogs, total, limit, offset]
+      properties:
+        blogs:
+          type: array
+          items: { $ref: "#/components/schemas/Blog" }
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+
+    BlogList:
+      type: object
+      required: [blogs]
+      properties:
+        blogs:
+          type: array
+          items: { $ref: "#/components/schemas/Blog" }
+
+    CreateBlogRequest:
+      type: object
+      additionalProperties: false
+      required: [title, content]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 5, maxLength: 100000 }
+
+    UpdateBlogRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 5, maxLength: 100000 }

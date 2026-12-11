@@ -40,6 +40,10 @@ services:
     environment:
       <<: *db-url
       PORT: "8081"
+      # Dev-only default; set a real secret in .env for anything shared.
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-not-for-production-use}
+      SESSION_TTL: ${SESSION_TTL:-24h}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "${API_PORT:-8081}:8081"
     depends_on:
@@ -57,5 +61,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # `make test`: Go tests on the Compose network so they can reach Postgres.
+  # Each test creates and drops its own throwaway database.
+  test:
+    profiles: ["tools"]
+    build:
+      context: ./api
+      target: dev
+    command: ["go", "test", "-count=1", "./..."]
+    environment:
+      TEST_DATABASE_URL: postgres://${POSTGRES_USER:-vob}:${POSTGRES_PASSWORD:-vob}@db:5432/postgres?sslmode=disable
+    volumes:
+      - ./api:/app
+      - gomod:/go/pkg/mod
+      - gobuild:/root/.cache/go-build
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  gomod:
+  gobuild:
