@@ -41,14 +41,18 @@
   }
 }
 
+// Outline button. On the dark page background it's aqua, turning orange on
+// hover. Light surfaces (Card, Modal, ...) include `light-surface` from tokens,
+// which swaps in dark text since aqua and orange are unreadable on white.
 .inverse {
   background-color: transparent;
-  color: $secondary;
-  border-color: $secondary;
+  color: var(--inverse-fg, #{$secondary});
+  border-color: var(--inverse-fg, #{$secondary});
 
   &:hover:not(:disabled) {
-    color: $primary;
-    border-color: $primary;
+    background-color: var(--inverse-hover-bg, transparent);
+    color: var(--inverse-hover-fg, #{$primary});
+    border-color: var(--inverse-hover-fg, #{$primary});
   }
 }
 

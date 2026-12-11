@@ -92,10 +92,17 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 			return errStatus(http.StatusBadRequest, "malformed JSON")
 		}
 	}
-	if dec.More() {
+	// Anything after the object other than whitespace is an error. dec.More
+	// isn't enough here: it reports false for a stray closing } or ].
+	var extra json.RawMessage
+	switch err := dec.Decode(&extra); {
+	case errors.Is(err, io.EOF):
+		return nil
+	case errors.As(err, new(*http.MaxBytesError)):
+		return errStatus(http.StatusRequestEntityTooLarge, "request body too large")
+	default:
 		return errStatus(http.StatusBadRequest, "request body must contain a single JSON object")
 	}
-	return nil
 }
 
 func pathID(r *http.Request, name string) (uuid.UUID, error) {

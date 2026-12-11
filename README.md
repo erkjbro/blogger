@@ -42,7 +42,7 @@ make help    # list every target
 | Postgres | `localhost:5432` (user/pass/db: `vob`) — or `make psql` |
 
 Demo accounts (password `demo1234`): `demo@vob.local`, `ada@vob.local`, `sam@vob.local` (no posts).
-Ports, credentials and the session secret can be overridden by copying `.env.example` to `.env`. The built-in `JWT_SECRET` default is for local use only.
+Ports, credentials and the session secret can be overridden by copying `.env.example` to `.env`. The built-in `JWT_SECRET` default is for local use only. Ports are bound to `127.0.0.1`, so other machines can't reach the stack; set `BIND_ADDR=0.0.0.0` only if you mean to share it (and set real credentials and a secret first).
 
 ## API
 

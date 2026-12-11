@@ -1,8 +1,9 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { ALICE, FakeApi } from '../test/fakeApi';
+import { ALICE, FakeApi, failWith } from '../test/fakeApi';
 import { currentPath, renderApp, screen } from '../test/renderApp';
+import { server } from '../test/setup';
 
 describe('authentication', () => {
   it('sends signed-out users to login, then back to where they were going', async () => {
@@ -72,5 +73,17 @@ describe('authentication', () => {
     expect(await screen.findByText('You have been logged out.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(currentPath(router)).toBe('/');
+  });
+
+  it('stays signed in when logging out fails', async () => {
+    const { router, user } = renderApp('/blogs', new FakeApi().signIn(ALICE));
+    server.use(failWith('post', '/api/auth/logout', 500, { error: 'internal server error' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByText("Couldn't log out. Check your connection and try again.")).toBeInTheDocument();
+    expect(screen.queryByText('You have been logged out.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled();
+    expect(currentPath(router)).toBe('/blogs');
   });
 });

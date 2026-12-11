@@ -70,13 +70,15 @@ export function useDeleteBlog() {
   return useMutation({
     mutationFn: (blog: Pick<Blog, 'id'>) =>
       unwrap(api.DELETE('/api/blogs/{id}', { params: { path: { id: blog.id } } })),
-    // Refresh the lists, but not the deleted blog's own query: refetching it
-    // would just 404 while the page is navigating away. If it's revisited, the
-    // stale entry refetches and the 404 is shown then.
-    onSuccess: (_data, blog) =>
-      qc.invalidateQueries({
+    // Mark the deleted blog's own query stale without refetching it (that would
+    // just 404 while the page navigates away), so a later visit asks the server
+    // and shows the 404. Then refresh everything else.
+    onSuccess: async (_data, blog) => {
+      await qc.invalidateQueries({ queryKey: blogKeys.detail(blog.id), refetchType: 'none' });
+      return qc.invalidateQueries({
         queryKey: blogKeys.all,
         predicate: (q) => q.queryKey[1] !== 'detail' || q.queryKey[2] !== blog.id,
-      }),
+      });
+    },
   });
 }

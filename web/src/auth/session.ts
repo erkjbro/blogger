@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, ApiError, unwrap, type Session } from '../api/client';
 import { sessionKey } from '../api/queryClient';
@@ -26,6 +26,15 @@ export function useSession() {
   };
 }
 
+/**
+ * Publish a session from an auth mutation. Any /api/auth/me request still in
+ * flight is cancelled first, so its older answer can't overwrite this one.
+ */
+async function publishSession(qc: QueryClient, session: Session | null) {
+  await qc.cancelQueries({ queryKey: sessionKey });
+  qc.setQueryData(sessionKey, session);
+}
+
 export type LoginInput = { email: string; password: string };
 export type SignupInput = LoginInput & { name: string };
 
@@ -33,7 +42,7 @@ export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: LoginInput) => unwrap(api.POST('/api/auth/login', { body })),
-    onSuccess: (session) => qc.setQueryData(sessionKey, session),
+    onSuccess: (session) => publishSession(qc, session),
   });
 }
 
@@ -41,7 +50,7 @@ export function useSignup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: SignupInput) => unwrap(api.POST('/api/auth/signup', { body })),
-    onSuccess: (session) => qc.setQueryData(sessionKey, session),
+    onSuccess: (session) => publishSession(qc, session),
   });
 }
 
@@ -49,7 +58,9 @@ export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST('/api/auth/logout')),
-    onSettled: () => qc.setQueryData(sessionKey, null),
+    // Only on success: if the request failed, the session cookie may still be
+    // valid, and the UI shouldn't claim otherwise.
+    onSuccess: () => publishSession(qc, null),
   });
 }
 

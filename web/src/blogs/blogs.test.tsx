@@ -32,6 +32,16 @@ describe('blog list', () => {
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
     expect(currentPath(router)).toBe('/blogs?page=2');
   });
+
+  it('moves a page past the end back to the last real page', async () => {
+    const api = new FakeApi();
+    api.blogs = [makeBlog(1), makeBlog(2), makeBlog(3)];
+    const { router } = renderApp('/blogs?page=3', api);
+
+    expect(await screen.findByText('Post number 3')).toBeInTheDocument();
+    await waitFor(() => expect(currentPath(router)).toBe('/blogs'));
+    expect(screen.queryByText('Nothing on this page.')).not.toBeInTheDocument();
+  });
 });
 
 describe('blog details', () => {
@@ -60,6 +70,10 @@ describe('blog details', () => {
     expect(await screen.findByText('Blog deleted.')).toBeInTheDocument();
     expect(currentPath(router)).toBe('/blogs');
     expect(api.blogs.some((b) => b.id === aliceBlog.id)).toBe(false);
+
+    // Going straight back must not show the cached copy of the deleted blog.
+    await router.navigate(`/blogs/${aliceBlog.id}`);
+    expect(await screen.findByText("That blog doesn't exist or has been deleted.")).toBeInTheDocument();
   });
 
   it('shows not-found for a missing blog', async () => {

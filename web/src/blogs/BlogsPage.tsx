@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { errorMessage } from '../api/client';
@@ -14,7 +15,16 @@ export default function BlogsPage() {
   const { user } = useSession();
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-  const goTo = (p: number) => setParams(p === 1 ? {} : { page: String(p) });
+  const goTo = (p: number, replace = false) => setParams(p === 1 ? {} : { page: String(p) }, { replace });
+
+  // A bookmarked page can end up past the end after deletions: move to the
+  // last page that exists instead of showing an empty page with no pager.
+  const pastEnd = data !== undefined && !isPlaceholderData && page > totalPages;
+  useEffect(() => {
+    if (pastEnd) goTo(totalPages, true);
+    // goTo is recreated each render; pastEnd and totalPages are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pastEnd, totalPages]);
 
   return (
     <Page title="Blogs" docTitle={page > 1 ? `Blogs (page ${page})` : 'Blogs'}>

@@ -10,6 +10,7 @@
   gap: 0.75rem;
   color: $error;
   background-color: $light;
+  @include light-surface;
   border: 1px solid $error;
   border-radius: $radius;
   box-shadow: 0 2px 8px rgba($error, 0.6);

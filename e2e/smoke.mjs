@@ -2,7 +2,7 @@
 // Creates and then deletes one blog as the seeded demo user.
 import { chromium } from 'playwright';
 
-const BASE = process.env.BASE_URL ?? 'http://host.docker.internal:8080';
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
 const out = [];
 const log = (ok, msg) => out.push(`${ok ? 'PASS' : 'FAIL'}  ${msg}`);
 const check = async (msg, fn) => {

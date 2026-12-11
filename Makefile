@@ -101,8 +101,10 @@ test-web: web/node_modules ## Web client tests (Vitest)
 	$(NPM) test
 
 e2e: ## Real-browser smoke test against the running stack (run `make up` first)
-	docker run --rm --add-host=host.docker.internal:host-gateway \
-	  -e BASE_URL=http://host.docker.internal:$(WEB_PORT) \
+	@# Join the web container's network namespace and browse http://localhost,
+	@# as a user would. (A Compose hostname like http://web gets upgraded to
+	@# https by Chromium; localhost is exempt.) Ports stay loopback-only.
+	docker run --rm --network container:$$(docker compose ps -q web) -e BASE_URL=http://localhost \
 	  -v "$(CURDIR)/e2e:/e2e" -w /e2e -v vob-e2e-modules:/e2e/node_modules \
 	  $(PLAYWRIGHT_IMAGE) sh -c "npm ci --no-audit --no-fund --silent && node smoke.mjs"
 

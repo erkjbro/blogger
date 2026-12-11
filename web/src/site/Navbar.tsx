@@ -14,10 +14,11 @@ export function Navbar() {
 
   const handleLogout = () =>
     logout.mutate(undefined, {
-      onSettled: () => {
+      onSuccess: () => {
         notify('You have been logged out.');
-        navigate('/');
+        void navigate('/');
       },
+      onError: () => notify("Couldn't log out. Check your connection and try again."),
     });
 
   return (

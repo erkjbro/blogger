@@ -8,6 +8,7 @@
   text-align: left;
   color: $text-on-light;
   background-color: $light;
+  @include light-surface;
   border: 2px solid $primary;
   border-radius: $radius;
   box-shadow: $shadow;

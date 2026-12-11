@@ -5,6 +5,7 @@
   padding: 0;
   color: $text-on-light;
   background: $light;
+  @include light-surface;
   border: none;
   border-radius: $radius;
   box-shadow: $shadow;

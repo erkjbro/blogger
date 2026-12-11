@@ -13,11 +13,20 @@
   a {
     color: $dark;
     font-weight: bold;
+    text-decoration: none;
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 2px;
 
+    // White on orange is under 2:1, so the text stays dark and an underline
+    // marks hover and the current page.
     &:hover,
     &.active {
-      color: $light;
+      text-decoration-line: underline;
     }
+  }
+
+  a.active {
+    text-decoration-thickness: 3px;
   }
 
   ul {
@@ -33,10 +42,6 @@
 
 .brand {
   font-size: 1.5rem;
-}
-
-.active {
-  color: $light;
 }
 
 .logout {

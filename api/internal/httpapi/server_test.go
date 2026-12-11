@@ -50,6 +50,10 @@ func TestRoutingWithoutDB(t *testing.T) {
 		{name: "signup wrong type", method: "POST", path: "/api/auth/signup", body: `{"name":5}`, wantStatus: 422, wantBody: `"name"`},
 		{name: "signup empty body", method: "POST", path: "/api/auth/signup", header: map[string]string{"Content-Type": "application/json"}, wantStatus: 400},
 		{name: "signup trailing data", method: "POST", path: "/api/auth/signup", body: `{} {}`, wantStatus: 400},
+		{name: "signup stray closing brace", method: "POST", path: "/api/auth/signup", body: `{}}`, wantStatus: 400, wantBody: "single JSON object"},
+		{name: "signup stray closing bracket", method: "POST", path: "/api/auth/signup", body: `{}]`, wantStatus: 400, wantBody: "single JSON object"},
+		{name: "signup trailing whitespace ok", method: "POST", path: "/api/auth/signup", body: "{\"name\":\" \"}\n\t ", wantStatus: 422, wantBody: `"name":"is required"`},
+		{name: "signup oversized trailing whitespace", method: "POST", path: "/api/auth/signup", body: `{}` + strings.Repeat(" ", maxBodyBytes), wantStatus: 413},
 		{name: "signup too large", method: "POST", path: "/api/auth/signup", body: `{"name":"` + strings.Repeat("a", maxBodyBytes) + `"}`, wantStatus: 413},
 		{
 			name: "signup validation", method: "POST", path: "/api/auth/signup",

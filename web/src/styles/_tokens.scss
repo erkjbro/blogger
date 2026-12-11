@@ -19,6 +19,13 @@ $header-height: 4.5rem;
 
 $focus-ring: 0 0 0 3px rgba($secondary, 0.6);
 
+// For white surfaces: makes inverse buttons inside readable (see Button).
+@mixin light-surface {
+  --inverse-fg: #{$text-on-light};
+  --inverse-hover-fg: #{$text-on-light};
+  --inverse-hover-bg: #{$secondary};
+}
+
 @mixin focus-visible {
   &:focus-visible {
     outline: none;
