@@ -1,0 +1,53 @@
+@use 'tokens' as *;
+
+.blog {
+  article {
+    width: 100%;
+  }
+
+  header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    text-align: center;
+  }
+
+  h1 {
+    @include heading-underline($primary);
+    color: $primary;
+  }
+}
+
+.byline {
+  margin: 0.5rem 0 0;
+  color: $secondary;
+  font-weight: bold;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.dates {
+  margin: 0;
+  font-size: 0.8rem;
+  color: $muted;
+}
+
+.content {
+  margin-top: 2rem;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  padding-top: 1rem;
+}

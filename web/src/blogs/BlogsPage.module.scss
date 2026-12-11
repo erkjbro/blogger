@@ -1,0 +1,18 @@
+@use 'tokens' as *;
+
+.empty {
+  font-size: 1.25rem;
+  color: $muted;
+}
+
+.stale {
+  width: 100%;
+  opacity: 0.6;
+  transition: opacity 150ms;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}

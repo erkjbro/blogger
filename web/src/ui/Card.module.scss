@@ -1,0 +1,15 @@
+@use 'tokens' as *;
+
+.card {
+  width: 100%;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  color: $text-on-light;
+  background-color: $light;
+  border: 2px solid $primary;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  overflow: hidden;
+}

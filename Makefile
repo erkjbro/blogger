@@ -1,12 +1,14 @@
 # Local environment for Verbose-Octo-Blog.
-# Needs only Docker (with Compose v2) and make; Go is used from a container
-# when it isn't installed on the host.
+# Needs only Docker (with Compose v2) and make. Go and Node are used from
+# containers when they aren't installed on the host.
 
-COMPOSE     := docker compose
-COMPOSE_DEV := $(COMPOSE) -f compose.yaml -f compose.dev.yaml
-GO_IMAGE    := golang:1.27-alpine
-SQLC_IMAGE  := sqlc/sqlc:1.31.1
+COMPOSE       := docker compose
+COMPOSE_DEV   := $(COMPOSE) -f compose.yaml -f compose.dev.yaml
+GO_IMAGE      := golang:1.27-alpine
+NODE_IMAGE    := node:24-alpine
+SQLC_IMAGE    := sqlc/sqlc:1.31.1
 REDOCLY_IMAGE := redocly/cli:2.90.0
+PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.66.0-noble
 
 # Pick up port overrides from .env (Compose reads it on its own).
 -include .env
@@ -22,11 +24,20 @@ else
           $(GO_IMAGE) go
 endif
 
+ifneq ($(shell command -v npm 2>/dev/null),)
+  NPM := cd web && npm
+else
+  # Mount the repo root so `gen:api` can read ../api/openapi.yaml.
+  NPM := docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/.npm \
+           -v "$(CURDIR):/src" -w /src/web $(NODE_IMAGE) npm
+endif
+
 .DEFAULT_GOAL := help
-.PHONY: help up dev down reset migrate seed db-status logs ps psql test test-unit vet fmt gen lint-spec clean
+.PHONY: help up dev down reset migrate seed db-status logs ps psql \
+        test test-api test-api-unit test-web e2e lint vet fmt gen lint-spec clean
 
 help: ## Show this help
-	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # --- Environment -------------------------------------------------------------
 
@@ -37,7 +48,7 @@ up: ## Build and start the full stack (migrated + seeded) in the background
 	@echo "  api  http://localhost:$(API_PORT)/api/health"
 	@echo "  demo login: demo@vob.local / demo1234"
 
-dev: ## Start the stack with hot reload (foreground; Ctrl-C to stop)
+dev: ## Start the stack with hot reload for API and web (foreground; Ctrl-C to stop)
 	$(COMPOSE_DEV) up --build
 
 down: ## Stop containers (keeps database data)
@@ -69,26 +80,45 @@ logs: ## Follow logs for all services
 ps: ## List running services and their health
 	$(COMPOSE) ps
 
-# --- Code --------------------------------------------------------------------
+# --- Quality -----------------------------------------------------------------
 
-test: ## Run all Go tests, including database tests (starts Postgres if needed)
+test: test-api test-web ## Run every test suite
+
+test-api: ## Go tests, including database tests (starts Postgres if needed)
 	$(COMPOSE) run --rm --build test
 
-test-unit: ## Run Go tests that don't need a database
+test-api-unit: ## Go tests that don't need a database
 	$(GO) test -count=1 ./...
 
-vet: ## Run go vet
+test-web: web/node_modules ## Web client tests (Vitest)
+	$(NPM) test
+
+e2e: ## Real-browser smoke test against the running stack (run `make up` first)
+	docker run --rm --add-host=host.docker.internal:host-gateway \
+	  -e BASE_URL=http://host.docker.internal:$(WEB_PORT) \
+	  -v "$(CURDIR)/e2e:/e2e" -w /e2e -v vob-e2e-modules:/e2e/node_modules \
+	  $(PLAYWRIGHT_IMAGE) sh -c "npm ci --no-audit --no-fund --silent && node smoke.mjs"
+
+lint: web/node_modules ## go vet, ESLint, TypeScript, and a check that API types match the spec
 	$(GO) vet ./...
-
-fmt: ## Format Go code
-	$(GO) fmt ./...
-
-gen: ## Regenerate the sqlc query code from db/queries
-	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/api:/src" -w /src $(SQLC_IMAGE) generate
+	$(NPM) run lint
+	$(NPM) run typecheck
+	$(NPM) run check:api
 
 lint-spec: ## Validate api/openapi.yaml
 	docker run --rm -v "$(CURDIR)/api:/spec" -w /spec $(REDOCLY_IMAGE) lint openapi.yaml
 
+fmt: ## Format Go code
+	$(GO) fmt ./...
+
+gen: web/node_modules ## Regenerate sqlc query code and the web client's API types
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(CURDIR)/api:/src" -w /src $(SQLC_IMAGE) generate
+	$(NPM) run gen:api
+
+web/node_modules: web/package-lock.json
+	$(NPM) ci --no-audit --no-fund
+	@touch $@
+
 clean: ## Remove containers, volumes and locally built images
 	$(COMPOSE) down -v --remove-orphans --rmi local
-	-docker volume rm vob-gomod vob-gobuild 2>/dev/null
+	-docker volume rm vob-gomod vob-gobuild vob-e2e-modules 2>/dev/null

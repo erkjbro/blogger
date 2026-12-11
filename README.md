@@ -4,15 +4,18 @@ A blogging app. Starting with a simple monolithic MERN structure and then iterat
 
 ## Local environment
 
-> The stack is being modernized to a Go API + Postgres + Vite/React/TypeScript client.
-> The original `backend/` and `frontend/` remain until the port is complete.
+> The app has been rebuilt as a Go API + Postgres + Vite/React/TypeScript client (`api/`, `web/`).
+> The original MERN `backend/` and `frontend/` remain for reference until they're removed.
 
-Requires Docker (Compose v2) and `make`. No cloud services or local Go install needed.
+Requires Docker (Compose v2) and `make`. No cloud services, and no local Go or Node install needed.
 
 ```sh
 make up      # build, migrate, seed, and start everything
-make dev     # same, with hot reload for the API
+make dev     # same, with hot reload for the API (air) and web client (Vite HMR)
 make reset   # wipe the database and reseed
+make test    # Go + web test suites
+make lint    # go vet, ESLint, TypeScript, API-types-match-spec check
+make e2e     # real-browser smoke test against `make up`
 make help    # list every target
 ```
 
@@ -54,7 +57,19 @@ curl -c /tmp/vob.jar -H 'Content-Type: application/json' \
 curl -b /tmp/vob.jar localhost:8080/api/auth/me
 ```
 
-`make test` runs the Go suite against throwaway Postgres databases; `make gen` regenerates the sqlc query code after editing `api/db/queries`.
+`make test-api` runs the Go suite against throwaway Postgres databases. After changing `api/db/queries` or `api/openapi.yaml`, run `make gen` to regenerate the sqlc code and the web client's TypeScript types (`make lint` fails if the types are stale).
+
+### Web client
+
+[web/](web/) is React 19 + TypeScript, built with Vite and served by nginx, which also forwards `/api` to the Go service (same origin, so no CORS and the session cookie just works).
+
+- **Routing:** React Router (data mode) with a lazily loaded chunk per page; `/blogs/new`, `/blogs/:id/edit` and `/account` require login and redirect back afterwards.
+- **Data:** TanStack Query over a typed `openapi-fetch` client generated from the OpenAPI spec. Failed requests always throw, so a failed save never navigates away.
+- **Forms:** react-hook-form + zod schemas that mirror the API's rules; server field errors (422/409) appear under the matching input.
+- **UI kit:** the original Button/Card/Modal/Notification/Loader components in TypeScript with SCSS modules; modals use native `<dialog>`. `/sandbox` shows them all.
+- **Tests:** Vitest + Testing Library render the real route tree against an in-memory fake of the API (MSW). `make e2e` drives a real Chromium through login, publish, delete and logout, and fails on any console error or CSP violation.
+
+Without Docker, `cd web && npm install && npm run dev` serves the client on :5173 and proxies `/api` to `localhost:8081`.
 
 ## VOB Roadmap
 > This is a living roadmap and not yet completed.

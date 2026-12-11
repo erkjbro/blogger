@@ -1,0 +1,66 @@
+@use 'tokens' as *;
+
+.button {
+  width: fit-content;
+  padding: 0.5rem 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font: inherit;
+  font-weight: bold;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    border-color 120ms;
+
+  @include focus-visible;
+
+  &:disabled {
+    background: #ccc;
+    color: #6f6f6f;
+    border-color: #ccc;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+.primary {
+  background-color: $primary;
+  color: $dark;
+  border-color: $primary;
+
+  &:hover:not(:disabled) {
+    background-color: $secondary;
+    border-color: $secondary;
+    color: $dark;
+  }
+}
+
+.inverse {
+  background-color: transparent;
+  color: $secondary;
+  border-color: $secondary;
+
+  &:hover:not(:disabled) {
+    color: $primary;
+    border-color: $primary;
+  }
+}
+
+.danger {
+  background-color: $light;
+  color: $error;
+  border-color: $error;
+  box-shadow: 0 2px 8px rgba($error, 0.6);
+
+  &:hover:not(:disabled) {
+    background-color: $error;
+    color: $light;
+    border-color: $light;
+  }
+}

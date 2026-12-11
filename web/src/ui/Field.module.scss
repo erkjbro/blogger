@@ -1,0 +1,24 @@
+@use 'tokens' as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.label {
+  font-weight: bold;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #555;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: $error;
+}

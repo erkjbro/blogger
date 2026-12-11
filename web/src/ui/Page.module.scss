@@ -1,0 +1,24 @@
+@use 'tokens' as *;
+
+.page {
+  @include page;
+}
+
+.heading {
+  @include heading-underline($primary);
+  text-align: center;
+}
+
+.primary {
+  color: $primary;
+}
+
+.secondary {
+  color: $light;
+  border-bottom-color: $secondary;
+}
+
+.subtitle {
+  color: $secondary;
+  text-align: center;
+}
