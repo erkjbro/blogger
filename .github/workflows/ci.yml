@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Jobs call the same make targets used locally, so CI and `make lint test`
+# can't drift apart.
+
+jobs:
+  api:
+    name: API (Go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: vob
+          POSTGRES_PASSWORD: vob
+          POSTGRES_DB: vob
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vob -d vob"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+
+      - name: Lint (gofmt, go vet, sqlc drift)
+        run: make lint-api
+
+      - name: Lint OpenAPI spec
+        run: make lint-spec
+
+      - name: Test (race detector, real Postgres)
+        working-directory: api
+        env:
+          TEST_DATABASE_URL: postgres://vob:vob@localhost:5432/postgres?sslmode=disable
+        run: go test -count=1 -race ./...
+
+  web:
+    name: Web (TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Lint (ESLint, tsc, API types match spec)
+        run: make lint-web
+
+      - name: Test
+        run: make test-web
+
+      - name: Build
+        working-directory: web
+        run: npm run build
+
+  e2e:
+    name: Containers + browser smoke test
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build images and start the stack
+        run: make up
+
+      - name: Smoke test in Chromium
+        run: make e2e
+
+      - name: Service logs
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v --remove-orphans

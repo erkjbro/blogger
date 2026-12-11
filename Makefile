@@ -8,7 +8,10 @@ GO_IMAGE      := golang:1.27-alpine
 NODE_IMAGE    := node:24-alpine
 SQLC_IMAGE    := sqlc/sqlc:1.31.1
 REDOCLY_IMAGE := redocly/cli:2.90.0
-PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.66.0-noble
+# The browser image must match the playwright npm version, so read it from
+# e2e/package.json (bumped by Dependabot) rather than repeating it here.
+PLAYWRIGHT_VERSION := $(shell sed -n 's/.*"playwright": *"\([0-9.]*\)".*/\1/p' e2e/package.json)
+PLAYWRIGHT_IMAGE   := mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
 
 # Pick up port overrides from .env (Compose reads it on its own).
 -include .env
@@ -16,12 +19,15 @@ WEB_PORT ?= 8080
 API_PORT ?= 8081
 
 ifneq ($(shell command -v go 2>/dev/null),)
-  GO := cd api && go
+  GO    := cd api && go
+  GOFMT := cd api && gofmt
 else
-  GO := docker run --rm -e CGO_ENABLED=0 \
-          -v "$(CURDIR)/api:/src" -w /src \
-          -v vob-gomod:/go/pkg/mod -v vob-gobuild:/root/.cache/go-build \
-          $(GO_IMAGE) go
+  GO_RUN := docker run --rm -e CGO_ENABLED=0 \
+              -v "$(CURDIR)/api:/src" -w /src \
+              -v vob-gomod:/go/pkg/mod -v vob-gobuild:/root/.cache/go-build \
+              $(GO_IMAGE)
+  GO    := $(GO_RUN) go
+  GOFMT := $(GO_RUN) gofmt
 endif
 
 ifneq ($(shell command -v npm 2>/dev/null),)
@@ -34,7 +40,8 @@ endif
 
 .DEFAULT_GOAL := help
 .PHONY: help up dev down reset migrate seed db-status logs ps psql \
-        test test-api test-api-unit test-web e2e lint vet fmt gen lint-spec clean
+        test test-api test-api-unit test-web e2e lint lint-api lint-web lint-spec \
+        vet fmt gen clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -99,8 +106,15 @@ e2e: ## Real-browser smoke test against the running stack (run `make up` first)
 	  -v "$(CURDIR)/e2e:/e2e" -w /e2e -v vob-e2e-modules:/e2e/node_modules \
 	  $(PLAYWRIGHT_IMAGE) sh -c "npm ci --no-audit --no-fund --silent && node smoke.mjs"
 
-lint: web/node_modules ## go vet, ESLint, TypeScript, and a check that API types match the spec
+lint: lint-api lint-web ## All static checks (what CI runs)
+
+lint-api: ## gofmt, go vet, and a check that sqlc code matches db/queries
+	@unformatted="$$($(GOFMT) -l .)"; \
+	  if [ -n "$$unformatted" ]; then echo "gofmt needed (run make fmt):"; echo "$$unformatted"; exit 1; fi
 	$(GO) vet ./...
+	docker run --rm -v "$(CURDIR)/api:/src" -w /src $(SQLC_IMAGE) diff
+
+lint-web: web/node_modules ## ESLint, TypeScript, and a check that API types match openapi.yaml
 	$(NPM) run lint
 	$(NPM) run typecheck
 	$(NPM) run check:api
@@ -121,4 +135,4 @@ web/node_modules: web/package-lock.json
 
 clean: ## Remove containers, volumes and locally built images
 	$(COMPOSE) down -v --remove-orphans --rmi local
-	-docker volume rm vob-gomod vob-gobuild vob-e2e-modules 2>/dev/null
+	-docker volume rm vob-gomod vob-gobuild vob-e2e-modules 2>/dev/null; true

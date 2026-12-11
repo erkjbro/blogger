@@ -1,5 +1,7 @@
 # Verbose-Octo-Blog: VOB
 
+[![CI](https://github.com/erkjbro/blogger/actions/workflows/ci.yml/badge.svg)](https://github.com/erkjbro/blogger/actions/workflows/ci.yml)
+
 A blogging app. It started as a simple monolithic MERN app and is iterated on as a way to try out and review web development ideas: start with a straightforward design, then build on it.
 
 The current version is a **Go API on Postgres** with a **React 19 + TypeScript** client built with Vite, all running locally in containers with one command.
@@ -28,7 +30,7 @@ make up      # build, migrate, seed, and start everything
 make dev     # same, with hot reload for the API (air) and web client (Vite HMR)
 make reset   # wipe the database and reseed
 make test    # Go + web test suites
-make lint    # go vet, ESLint, TypeScript, API-types-match-spec check
+make lint    # gofmt, go vet, ESLint, tsc, and checks that generated code is current
 make e2e     # real-browser smoke test against `make up`
 make help    # list every target
 ```
@@ -103,7 +105,7 @@ The original version: React (CRA) + Express + MongoDB Atlas, with JWT auth, CRUD
 - [x] Dockerized: one-command local stack with seeded data, hot-reload dev mode
 - [x] Security headers, CSP, gzip
 - [x] Unit, integration (real Postgres) and e2e (real browser) tests
-- [ ] CI running `make lint test` and building the images
+- [x] CI: lint, race-enabled tests against Postgres, image builds and the browser smoke test; Dependabot for every ecosystem
 
 ### Feature backlog
 - Auth improvements
@@ -127,6 +129,18 @@ The original version: React (CRA) + Express + MongoDB Atlas, with JWT auth, CRUD
   * React Native mobile client
   * GraphQL version of the API?
 - Decouple into services if the app ever outgrows the monolith
+
+# Continuous integration
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every pull request and push to `main`, using the same make targets as local development:
+
+| Job | Runs |
+|---|---|
+| API (Go) | `make lint-api` (gofmt, go vet, sqlc drift), `make lint-spec`, `go test -race` against a Postgres service |
+| Web (TypeScript) | `make lint-web` (ESLint, tsc, API types match the spec), `make test-web`, production build |
+| Containers + browser | after both pass: `make up` (builds every image, migrates, seeds), then `make e2e` in Chromium |
+
+[Dependabot](.github/dependabot.yml) proposes weekly updates for Go modules, npm (web and e2e), Docker images and GitHub Actions; CI gates each one.
 
 # Development workflow
 
