@@ -9,7 +9,7 @@ x-db-url: &db-url
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-vob}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vob}
